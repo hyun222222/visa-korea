@@ -2,6 +2,7 @@ import {blogIndexPath, localizedAlternates, shareMetadata} from '@/lib/share-met
 import type { Metadata } from "next";
 import { getSupabasePosts } from "@/lib/blog-db";
 import { BlogIndexClient } from "@/components/blog/BlogIndexClient";
+import { DecisionReading } from "@/components/blog/DecisionReading";
 import { BLOG_CATEGORIES, BlogCategoryId } from "@/lib/blog-posts";
 import { notFound } from "next/navigation";
 import {D8FeaturedGuide} from '@/components/blog/D8Guide';
@@ -80,6 +81,7 @@ export default async function LocalizedBlogIndexPage({ params }: { params: Promi
                 </div>
             </section>
 
+            <DecisionReading lang={lang} posts={filteredPosts} context="index"/>
             {filteredPosts.some(post => post.slug === d8Slug(lang)) && <D8FeaturedGuide lang={lang}/>}
             <BlogIndexClient posts={filteredPosts} lang={lang} />
         </div>

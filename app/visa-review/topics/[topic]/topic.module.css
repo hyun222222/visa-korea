@@ -14,6 +14,13 @@
 .reading a:not([class]) { color: var(--navy); text-decoration: underline; text-underline-offset: .18em; }
 .breadcrumb { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .6rem; padding-block: 1.25rem; font-size: .92rem; }
 .related { margin-block: 1.25rem; }
+.statusActions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.3rem; margin-top: 1.2rem; }
+.statusActions > a:not(:first-child) { display: inline-flex; align-items: center; min-height: 44px; color: white; text-decoration: underline; text-underline-offset: .22em; }
+.statusPending { border-inline-start: 3px solid var(--blue); background: #edf1fc; padding: .9rem 1rem; }
+.statusCards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); gap: .85rem; margin-block: 1rem; }
+.statusCards > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; border: 1px solid var(--rule); padding: 1.1rem; border-radius: 6px; background: #fff; }
+.statusCards p { flex-grow: 1; margin-bottom: .5rem; }
+.statusTerms { color: var(--muted); font-size: .95rem; }
 
 .reading section {
   border-bottom: 1px solid var(--rule);

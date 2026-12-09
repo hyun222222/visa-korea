@@ -104,11 +104,31 @@ function checkoutHarness(plan, changes = {}, businessNumber = '000-00-00000', {p
     logs,
     notifications,
     current: () => item,
-    checkout: input => workflow.beginCheckout(item, request, input),
+    checkout: (input, req = request) => workflow.beginCheckout(item, req, input),
     capture: (id, options) => workflow.captureCase(item, id, options),
     refund: () => workflow.refundCase(item),
   };
 }
+
+test('status-guide checkout counts only newly saved orders and first confirmed payments with fixed labels', async () => {
+  const tagged = new Request(request.url, {headers: {'X-Visa-Review-Source': 'visa-status-check'}});
+  const h = checkoutHarness('question');
+  await h.checkout(consent, tagged);
+  await h.checkout(consent, tagged);
+  await h.capture('new-order', {fromStatusGuide: true});
+  await h.capture('new-order', {fromStatusGuide: true});
+  const funnel = h.logs.filter(row => row.event === 'visa-review-guide');
+  assert.deepEqual(funnel.map(row => row.step), ['order_saved', 'paid']);
+  for (const row of funnel) {
+    assert.deepEqual(Object.keys(row).sort(), ['environment','event','guide','plan','step']);
+    assert.equal(row.environment, 'sandbox');
+    assert.equal(row.guide, 'visa-status-check');
+  }
+  const other = checkoutHarness('documents');
+  await other.checkout(consent, new Request(request.url, {headers: {'X-Visa-Review-Source': 'unknown'}}));
+  await other.capture('new-order', {existingOnly: true, fromStatusGuide: true});
+  assert.equal(other.logs.filter(row => row.event === 'visa-review-guide').length, 0);
+});
 
 test('every USD plan requires all three consents before saving and creating an order', async () => {
   for (const plan of Object.keys(plans)) {

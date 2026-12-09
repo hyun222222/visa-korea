@@ -2,6 +2,7 @@ import {blogIndexPath, localizedAlternates, shareMetadata} from '@/lib/share-met
 import type { Metadata } from "next";
 import { getSupabasePosts } from "@/lib/blog-db";
 import { BlogIndexClient } from "@/components/blog/BlogIndexClient";
+import { DecisionReading } from "@/components/blog/DecisionReading";
 import {D8FeaturedGuide} from '@/components/blog/D8Guide';
 import {d8Slug} from '@/lib/d8-search';
 import {koreanGuideHubUrl} from '@/lib/visa-review-ko-topics';
@@ -52,6 +53,7 @@ export default async function BlogIndexPage() {
                 </div>
             </section>
 
+            <DecisionReading lang="ko" posts={posts} context="index"/>
             {posts.some(post => post.slug === d8Slug('ko')) && <D8FeaturedGuide lang="ko"/>}
             <BlogIndexClient posts={posts} />
         </div>

@@ -144,7 +144,12 @@ export async function beginCheckout(c: ReviewCase, request: Request, input: Reco
 
   // A checkout link is exposed only for an order that was saved on this case.
   const saved = await changeReviewCase(c, {payment_order_id: orderId, payment_approval_url: approvalUrl});
-  if (saved) return {approvalUrl, orderId, reviewCase: saved};
+  if (saved) {
+    if (request.headers.get('x-visa-review-source') === 'visa-status-check') {
+      recordStatusGuideEvent('order_saved', saved);
+    }
+    return {approvalUrl, orderId, reviewCase: saved};
+  }
   const current = await loadReviewCase(c.id);
   activeCheckout(current);
   if (current.payment_order_id && current.payment_approval_url && current.payment_environment === environment &&
@@ -232,7 +237,12 @@ function leaseIsActive(c: ReviewCase) {
   return Date.now() - Date.parse(c.updated_at) < paymentLease;
 }
 
-export async function captureCase(c: ReviewCase, orderId: string, {existingOnly = false} = {}): Promise<ReviewCase> {
+function recordStatusGuideEvent(step: 'order_saved' | 'paid', c: ReviewCase) {
+  // Fixed labels only. No email, case/order ID, free text, URL or client-supplied log values.
+  console.info('visa-review-guide', {guide: 'visa-status-check', step, plan: c.plan, environment: c.payment_environment});
+}
+
+export async function captureCase(c: ReviewCase, orderId: string, {existingOnly = false, fromStatusGuide = false} = {}): Promise<ReviewCase> {
   if (!c.payment_order_id || orderId !== c.payment_order_id) {
     throw new ReviewError('This payment does not match the case.', 409);
   }
@@ -297,6 +307,7 @@ export async function captureCase(c: ReviewCase, orderId: string, {existingOnly 
     deadline_at: deadlineAt,
   });
   if (saved) {
+    if (fromStatusGuide && !confirmOnly) recordStatusGuideEvent('paid', saved);
     await sendPaidNotifications(saved);
     return saved;
   }

@@ -10,6 +10,7 @@ import {copy, planPrice, type Plan} from '../../review-copy';
 import {reviewBusinessRegistrationNumber} from '@/lib/visa-review-server';
 import review from '../../review.module.css';
 import styles from './topic.module.css';
+import {StatusReviewSection} from './status-review-section';
 
 const planByTier: Record<string, Plan> = {55: 'question', 99: 'documents', 330: 'strategy'};
 type Props = {params: Promise<{topic: string}>};
@@ -42,6 +43,7 @@ export default async function KoreanReviewTopicPage({params}: Props) {
   const {flow, table, versus, cases, depends} = article;
   const url = koreanReviewTopicUrl(topic);
   const {sources, related} = guideLinks[topic];
+  const isStatusGuide = topic === 'visa-status-check';
   const plan = planByTier[article.hook.tier];
   const planLabel = `${copy.ko.plan[plan].title} · US$${planPrice[plan]}`;
   const checkout = `${visaReviewOrigin}/visa-review?lang=ko&plan=${plan}#apply`;
@@ -79,7 +81,7 @@ export default async function KoreanReviewTopicPage({params}: Props) {
           <a className={review.firm} href={`${visaReviewOrigin}/?lang=ko`}>김현정 법률사무소</a>
           <nav className={review.utility} aria-label="주제 안내">
             <a href={koreanGuideHubUrl}>한국 비자·체류 안내</a>
-            <a href={checkout}>서면검토 신청</a>
+            <a href={isStatusGuide ? '#review-options' : checkout}>{isStatusGuide ? '결과별 안내' : '서면검토 신청'}</a>
           </nav>
         </div>
       </header>
@@ -91,6 +93,10 @@ export default async function KoreanReviewTopicPage({params}: Props) {
               <p className={review.eyebrow}>{article.eyebrow}</p>
               <h1>{article.title}</h1>
               <div className={styles.lead}>{article.lead.map(line => <p key={line}>{line}</p>)}</div>
+              {isStatusGuide && <div className={styles.statusActions}>
+                <a href={sources[0].url} className={review.primary} referrerPolicy="no-referrer">대한민국 비자포털에서 조회</a>
+                <a href="#review-options">보완 요청·거절 사유를 받았다면</a>
+              </div>}
               <p className={review.heroNote}>김현정 법률사무소 · 자료 기준일 <time dateTime={article.verified_on}>{article.verified_on}</time></p>
             </div>
           </div>
@@ -102,7 +108,7 @@ export default async function KoreanReviewTopicPage({params}: Props) {
             <span aria-hidden="true">›</span>
             <span aria-current="page">{koreanReviewTopics[topic]}</span>
           </nav>
-          {topic === 'visa-status-check' && <p><a href={sources[0].url}>{sources[0].label}</a></p>}
+          {isStatusGuide && <StatusReviewSection/>}
           <section>
             <h2>이런 상황이라면</h2>
             <Items items={article.situations}/>
@@ -153,12 +159,12 @@ export default async function KoreanReviewTopicPage({params}: Props) {
             <h2>공식 자료</h2>
             <ul>{sources.map(({label, url}) => <li key={url}><a href={url}>{label}</a></li>)}</ul>
           </section>
-          <section className={styles.cta}>
+          {isStatusGuide ? <p className={styles.related}><a href="#review-options">조회 결과에 맞는 다음 단계 보기</a></p> : <section className={styles.cta}>
             <h2>내 상황을 변호사에게 서면으로 검토받기</h2>
             <p>{article.hook.text}</p>
             <p>결제 후 같은 화면에서 질문과 상품에 필요한 자료를 제출합니다. 결제와 필수 자료를 확인하고 수임을 확정한 때부터 24시간 이내에 서면 검토 결과를 전달합니다.</p>
             <a href={checkout} className={review.primary}>{planLabel} 서면검토 신청</a>
-          </section>
+          </section>}
           <section>
             <h2>자주 묻는 질문</h2>
             <dl className={styles.questions}>{article.faq.map(({q, a}) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>

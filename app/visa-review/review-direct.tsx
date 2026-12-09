@@ -105,6 +105,8 @@ export default function DirectReview({language, plan, clientId, materialsEnabled
   const terms = paymentTerms[language];
   const form = useRef<HTMLFormElement>(null);
   const pending = useRef<{caseId: string; orderId: string} | null>(null);
+  // Attribute only the SDK flow started on this page. Never persist an identifier or the referrer.
+  const statusGuideOrder = useRef<string | null>(null);
   const inFlight = useRef(false);
   const [waiting, setWaiting] = useState(false);
   const [ready, setReady] = useState(false);
@@ -143,6 +145,8 @@ export default function DirectReview({language, plan, clientId, materialsEnabled
     const paymentForm = form.current;
     if (inFlight.current || !paymentForm?.reportValidity()) throw new Error();
     const data = new FormData(paymentForm);
+    const fromStatusGuide = new URLSearchParams(window.location.search).get('review_source') === 'visa-status-check';
+    statusGuideOrder.current = null;
     setPaymentWaiting(true);
     setNotice(null);
     try {
@@ -150,8 +154,9 @@ export default function DirectReview({language, plan, clientId, materialsEnabled
         action: 'create-direct-order', plan, language, email: data.get('email'), termsVersion: paymentTermsVersion,
         koreanLaw: data.has('koreanLaw'), immediateReviewAndRefund: data.has('immediateReviewAndRefund'), noVisaGuarantee: data.has('noVisaGuarantee'),
         privacyConsent: data.has('privacyConsent'), transferConsent: data.has('transferConsent'),
-      });
+      }, fromStatusGuide);
       pending.current = {caseId: created.case.id, orderId: created.orderId};
+      if (fromStatusGuide) statusGuideOrder.current = created.orderId;
       setCheckoutStartedHere(true);
       onSession({directCase: created.case, directOrderId: created.orderId, materialsToken: null});
       setShowNew(false);
@@ -165,6 +170,7 @@ export default function DirectReview({language, plan, clientId, materialsEnabled
 
   async function resumeOrder() {
     if (inFlight.current || !recoveryOrder) throw new Error();
+    statusGuideOrder.current = null;
     pending.current = recoveryOrder;
     setPaymentWaiting(true);
     setNotice(null);
@@ -175,7 +181,10 @@ export default function DirectReview({language, plan, clientId, materialsEnabled
     setPaymentWaiting(true);
     setNotice(null);
     try {
-      const result = await request<{case: Case; materialsToken: string | null}>({action, caseId, orderId});
+      const result = await request<{case: Case; materialsToken: string | null}>(
+        {action, caseId, orderId}, action === 'capture-direct-order' && statusGuideOrder.current === orderId,
+      );
+      statusGuideOrder.current = null;
       onSession({directCase: result.case, directOrderId: orderId, materialsToken: result.materialsToken});
       pending.current = null;
       setFallback(false);

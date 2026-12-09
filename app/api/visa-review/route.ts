@@ -116,7 +116,10 @@ async function captureDirectOrder(request: NextRequest, input: Record<string, un
   if (reviewDirectCaseId(request) !== caseId) throw new ReviewError('Case unavailable.', 404);
   const c = await loadDirectCase(request);
   if (!c) throw new ReviewError('Case unavailable.', 404);
-  const paid = await captureCase(c, reviewText(input.orderId, 64), {existingOnly});
+  const paid = await captureCase(c, reviewText(input.orderId, 64), {
+    existingOnly,
+    fromStatusGuide: !existingOnly && request.headers.get('x-visa-review-source') === 'visa-status-check',
+  });
   return setReviewDirectCase(reviewJson({case: publicReviewCase(paid), materialsToken: getMaterialsToken(paid)}), request, paid.id);
 }
 

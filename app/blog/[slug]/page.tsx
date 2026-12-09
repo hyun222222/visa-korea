@@ -4,6 +4,7 @@ import {consultationCopy} from '@/lib/search-content-review';
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArticleSources } from '@/components/blog/ArticleSources';
+import { DecisionReading } from '@/components/blog/DecisionReading';
 import { VisaReviewCta } from '@/components/blog/VisaReviewCta';
 import { koreanReviewTopics, koreanReviewTopicUrl, type KoreanReviewTopic } from '@/lib/visa-review-ko-topics';
 import { notFound, permanentRedirect } from "next/navigation";
@@ -195,6 +196,7 @@ export default async function BlogPostPage({ params }: RouteParams) {
                     ))}
                 </div>
                 <ArticleSources post={post} />
+                <DecisionReading lang="ko" posts={allPosts} context={{slug: post.slug}}/>
                 {reviewGuides && (
                     <nav aria-label="이 글과 관련된 비자 안내" className="mt-8 border-t border-slate-200 pt-5">
                         <h2 className="text-lg font-semibold">이 경우에 함께 읽을 비자 안내</h2>
