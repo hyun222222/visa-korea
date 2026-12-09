@@ -1,7 +1,8 @@
-import {visaOrigin} from '@/lib/brand';
+import {blogIndexPath, localizedAlternates, shareMetadata} from '@/lib/share-metadata';
 import type { Metadata } from "next";
 import { getSupabasePosts } from "@/lib/blog-db";
 import { BlogIndexClient } from "@/components/blog/BlogIndexClient";
+import { DecisionReading } from "@/components/blog/DecisionReading";
 import { BLOG_CATEGORIES, BlogCategoryId } from "@/lib/blog-posts";
 import { notFound } from "next/navigation";
 import {D8FeaturedGuide} from '@/components/blog/D8Guide';
@@ -80,6 +81,7 @@ export default async function LocalizedBlogIndexPage({ params }: { params: Promi
                 </div>
             </section>
 
+            <DecisionReading lang={lang} posts={filteredPosts} context="index"/>
             {filteredPosts.some(post => post.slug === d8Slug(lang)) && <D8FeaturedGuide lang={lang}/>}
             <BlogIndexClient posts={filteredPosts} lang={lang} />
         </div>
@@ -95,4 +97,16 @@ export function generateStaticParams() {
     ];
 }
 
-export async function generateMetadata({params}:{params:Promise<{lang:string}>}):Promise<Metadata>{const {lang}=await params;if(!supportedLangs.includes(lang as Lang))notFound();const t=TRANSLATIONS[lang as Lang];return {title:t.header+(lang==='ko'?' | 김앤현 법률사무소':' | Kim & Hyun'),description:t.description,alternates:{canonical:visaOrigin+(lang==='ko'?'/blog':'/'+lang+'/blog'),languages:Object.fromEntries(supportedLangs.map(l=>[l,visaOrigin+(l==='ko'?'/blog':'/'+l+'/blog')]))}};}
+export async function generateMetadata({params}: {params: Promise<{lang: string}>}): Promise<Metadata> {
+    const {lang} = await params;
+    if (!supportedLangs.includes(lang as Lang)) notFound();
+    const language = lang as Lang;
+    const t = TRANSLATIONS[language];
+    const title = t.header + (language === 'ko' ? ' | 김앤현 법률사무소' : ' | Kim & Hyun');
+    const url = blogIndexPath(language);
+    return {
+        title, description: t.description,
+        alternates: {canonical: url, languages: localizedAlternates(blogIndexPath)},
+        ...shareMetadata({title, description: t.description, url}),
+    };
+}

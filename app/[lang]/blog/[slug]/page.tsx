@@ -1,8 +1,10 @@
+import {shareMetadata} from '@/lib/share-metadata';
 import {visaOrigin, hubHref} from '@/lib/brand';
 import {consultationCopy} from '@/lib/search-content-review';
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArticleSources } from '@/components/blog/ArticleSources';
+import { DecisionReading } from '@/components/blog/DecisionReading';
 import { VisaReviewCta } from '@/components/blog/VisaReviewCta';
 import { notFound, permanentRedirect } from "next/navigation";
 import { Calendar, Clock, ChevronLeft, MessageCircle, Phone } from "lucide-react";
@@ -138,26 +140,21 @@ export async function generateMetadata({ params }: RouteParams): Promise<Metadat
     const cat = getCategoryById(post.category);
     const resolvedCatLabel = cat ? getCategoryLabel(cat, lang) : "";
     return {
-        title: `${post.title} | Korea Visa Law Blog`,
+        title: post.title,
         description: post.excerpt,
         keywords: post.keywords,
         alternates: { canonical: canonicalPostPath(post.slug), languages: await postAlternates(post.slug) },
-        openGraph: {
+        ...shareMetadata({
             title: post.title,
             description: post.excerpt,
             url: `${visaOrigin}/${lang}/blog/${post.slug}`,
-            siteName: "Kim&Hyun Law Office",
-            type: "article",
-            publishedTime: post.publishedAt,
-            modifiedTime: post.modifiedAt ?? (isD8Review(post.slug) ? d8Updated : undefined),
-            authors: [post.author],
-            tags: [resolvedCatLabel, ...post.keywords].filter(Boolean) as string[],
-        },
-        twitter: {
-            card: "summary_large_image",
-            title: post.title,
-            description: post.excerpt,
-        },
+            article: {
+                publishedTime: post.publishedAt,
+                modifiedTime: post.modifiedAt ?? (isD8Review(post.slug) ? d8Updated : undefined),
+                authors: [post.author],
+                tags: [resolvedCatLabel, ...post.keywords].filter(Boolean) as string[],
+            },
+        }),
     };
 }
 
@@ -274,6 +271,7 @@ export default async function BlogPostPage({ params }: RouteParams) {
                     ))}
                 </div>
                 <ArticleSources post={post} lang={lang} />
+                <DecisionReading lang={lang as Lang} posts={allPosts} context={{slug: post.slug}}/>
             </div>
 
             <VisaReviewCta slug={post.slug} lang={lang as Lang} />
@@ -293,7 +291,7 @@ export default async function BlogPostPage({ params }: RouteParams) {
                     </p>
                     <div className="flex flex-wrap gap-3">
                         <Link
-                            href="tel:01055346843"
+                            href="tel:+821055346843"
                             className="inline-flex items-center gap-2 px-5 py-3 rounded-md bg-white text-slate-900 font-semibold hover:bg-slate-100 transition-colors"
                         >
                             <Phone className="h-5 w-5" />
